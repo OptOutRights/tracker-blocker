@@ -81,6 +81,7 @@ jobs:
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    environment: amo-publish
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -105,11 +106,11 @@ jobs:
         env:
           EXTENSION_ARCHIVE: ${{ steps.packages.outputs.extension }}
           SOURCE_ARCHIVE: ${{ steps.packages.outputs.source }}
-          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
-          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          WEB_EXT_API_KEY: ${{ secrets.AMO_PUBLISH_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_PUBLISH_JWT_SECRET }}
         run: |
-          test -n "$WEB_EXT_API_KEY" || { echo 'Missing AMO_JWT_ISSUER'; exit 1; }
-          test -n "$WEB_EXT_API_SECRET" || { echo 'Missing AMO_JWT_SECRET'; exit 1; }
+          test -n "$WEB_EXT_API_KEY" || { echo 'Missing AMO_PUBLISH_JWT_ISSUER'; exit 1; }
+          test -n "$WEB_EXT_API_SECRET" || { echo 'Missing AMO_PUBLISH_JWT_SECRET'; exit 1; }
           mkdir verified-extension
           unzip -q "$EXTENSION_ARCHIVE" -d verified-extension
           node node_modules/web-ext/bin/web-ext.js sign --no-config-discovery --source-dir verified-extension --channel listed --upload-source-code "$SOURCE_ARCHIVE" --approval-timeout 0

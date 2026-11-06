@@ -23,13 +23,17 @@ and that the API account can update it. Initial AMO listings may require
 additional listing metadata; this workflow targets updates to an existing
 listing.
 
-The workflow uses the existing repository secrets `AMO_JWT_ISSUER` and
-`AMO_JWT_SECRET`; their names were verified without accessing values. It does
-not require a separately configured GitHub environment or environment approval.
+Before merging, a repository admin must create the GitHub Actions environment
+`amo-publish`, restrict deployments to main, configure required maintainer
+reviewers, enable Prevent self-review, and disable administrator bypass.
+Store `AMO_PUBLISH_JWT_ISSUER` and `AMO_PUBLISH_JWT_SECRET` only as environment
+secrets. Retire the old repository-level AMO credentials after checking for
+other consumers. If no other workflows use them, remove the repository secrets
+and revoke the old credentials when provisioning replacements.
+
 Publishing requires manual dispatch from main with publish explicitly checked,
-and successful verification first. Anyone with permission to dispatch that
-workflow from main can request publication. Maintainers should approve this
-permission model as part of review. Secret values are not needed locally.
+successful verification, and approval from a required reviewer. PR checks and
+dry runs do not enter the protected environment.
 
 ## Dry run and submission
 
