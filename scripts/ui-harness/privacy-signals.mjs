@@ -66,37 +66,58 @@ try {
   assert.equal(workerHeaders.dnt, undefined);
   console.log("PASS worker request headers");
   await openPopup(driver, uuid);
-  async function extensionProbe(label) {
-    const result = await driver.executeAsyncScript(`
-      const url = arguments[0], done = arguments[arguments.length - 1];
-      let tabId;
-      const observe = details => { if (details.url === url) tabId = details.tabId; };
-      browser.webRequest.onBeforeSendHeaders.addListener(observe, { urls: ['<all_urls>'] });
-      browser.runtime.getBackgroundPage().then(bg => bg.fetch(url))
-        .then(response => response.json()).then(headers => done({ headers, tabId }))
-        .catch(error => done({ error: String(error) }))
-        .finally(() => browser.webRequest.onBeforeSendHeaders.removeListener(observe));
-    `, `${base}/echo?${label}`);
-    assert.equal(result.tabId, -1, JSON.stringify(result));
-    assert.equal(result.headers["sec-gpc"], "1");
-    assert.equal(result.headers.dnt, undefined);
+  // Keep one observer registered across probes. Re-registering immediately
+  // before each background fetch can miss the event even when GPC was sent.
+  const probes = await driver.executeAsyncScript(`
+    const base = arguments[0], done = arguments[arguments.length - 1];
+    const event = browser.webRequest.onBeforeSendHeaders;
+    const pending = new Map();
+    const observe = details => pending.get(details.url)?.(details.tabId);
+    event.addListener(observe, { urls: ['<all_urls>'] });
+    async function run() {
+      const bg = await browser.runtime.getBackgroundPage();
+      const results = [];
+      async function probe(label) {
+        const url = base + '/echo?' + label;
+        let timer;
+        const observed = new Promise((resolve, reject) => {
+          pending.set(url, resolve);
+          timer = setTimeout(() => reject(new Error('Missing request event: ' + label)), 3000);
+        });
+        try {
+          const [tabId, headers] = await Promise.all([
+            observed, bg.fetch(url).then(response => response.json()),
+          ]);
+          results.push({ label, tabId, headers });
+        } finally {
+          clearTimeout(timer);
+          pending.delete(url);
+        }
+      }
+      async function update(message) {
+        const reply = await browser.runtime.sendMessage(message);
+        if (reply?.type !== 'trackerblocker.settingsResponse') throw new Error(message.type);
+      }
+      await probe('normal');
+      for (const action of ['allow', 'block']) {
+        await update({ type: 'trackerblocker.setDomainOverride', domain: 'localhost', action });
+        await probe(action + '-override');
+      }
+      await update({ type: 'trackerblocker.updateSitePause', site: 'localhost', mode: 'always' });
+      await probe('paused');
+      return results;
+    }
+    run().finally(() => event.removeListener(observe))
+      .then(done, error => done({ error: String(error) }));
+  `, base);
+  assert.ok(Array.isArray(probes), probes.error);
+  assert.equal(probes.length, 4);
+  for (const { label, tabId, headers } of probes) {
+    assert.equal(tabId, -1, label);
+    assert.equal(headers["sec-gpc"], "1", label);
+    assert.equal(headers.dnt, undefined, label);
     console.log(`PASS ${label}: background request with tabId -1`);
   }
-  await extensionProbe("normal");
-  for (const action of ["allow", "block"]) {
-    const override = await driver.executeAsyncScript(`
-      const action = arguments[0], done = arguments[arguments.length - 1];
-      browser.runtime.sendMessage({ type: 'trackerblocker.setDomainOverride', domain: 'localhost', action }).then(done);
-    `, action);
-    assert.equal(override.type, "trackerblocker.settingsResponse");
-    await extensionProbe(`${action}-override`);
-  }
-  const pause = await driver.executeAsyncScript(`
-    const done = arguments[arguments.length - 1];
-    browser.runtime.sendMessage({ type: 'trackerblocker.updateSitePause', site: 'localhost', mode: 'always' }).then(done);
-  `);
-  assert.equal(pause.type, "trackerblocker.settingsResponse");
-  await extensionProbe("paused");
   await driver.get(`${base}/?paused`);
   const headers = await driver.executeAsyncScript(`
     const done = arguments[arguments.length - 1];
