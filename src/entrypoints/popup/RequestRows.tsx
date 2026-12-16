@@ -38,6 +38,24 @@ export function companySummary(hosts: readonly ObservedRequestRow[]) {
   return formatActionSummary({ actionCounts });
 }
 
+const purposes = {
+  advertising: "show ads or measure how people interact with them",
+  analytics: "measure visits and activity on a site",
+  "session-replay": "record how people interact with a page",
+  social: "provide social features such as sharing",
+  observability: "report errors and measure performance",
+  payment: "process payments",
+  security: "detect abuse or verify visitors",
+  cdn: "deliver files such as images and scripts",
+  unknown: "provide services the catalog hasn’t identified",
+};
+
+export function companyPurpose(hosts: readonly ObservedRequestRow[]) {
+  if (hosts.length === 1) return hosts[0].explanation;
+  const uses = [...new Set(hosts.map(host => purposes[host.category]))];
+  return `These domains may ${uses.join(" and ")}.`;
+}
+
 export function RequestRows({
   areSettingsControlsDisabled,
   expandedRowId,
@@ -101,18 +119,18 @@ export function RequestRows({
   return (
     <div class="tb-request-list mt-3 min-w-0">
       {Array.from(companies, ([company, hosts]) => (
-        <section key={company} aria-label={company} class="mb-3 min-w-0">
-          <h3 class="break-words text-sm font-semibold">{company}</h3>
-          <p class="text-xs font-medium">{companySummary(hosts)}</p>
-          <p class="mb-1 text-xs text-zinc-600">
-            {[...new Set(hosts.map((host) => formatCategory(host.category)))].join(" / ")}
-          </p>
+        <section key={company} aria-label={company} class="tb-company">
+          <header>
+            <h3>{company}</h3>
+            <span>{companySummary(hosts)}</span>
+          </header>
+          <p>{companyPurpose(hosts)}</p>
           {hosts.map(renderHost)}
         </section>
       ))}
       {unmatched.length > 0 && (
         <section aria-label="Unidentified hosts">
-          <h3 class="text-sm font-semibold">Company unknown</h3>
+          <h3 class="mt-3 text-sm font-semibold">Other hosts</h3>
           {unmatched.map(renderHost)}
         </section>
       )}

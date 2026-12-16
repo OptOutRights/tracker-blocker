@@ -8,6 +8,7 @@ import {
   formatRuleSources,
   groupCompanyRows,
   companySummary,
+  companyPurpose,
 } from "./RequestRows";
 
 describe("formatCatalogBasis", () => {
@@ -56,6 +57,15 @@ describe("mixed request presentation", () => {
 });
 
 describe("groupCompanyRows", () => {
+  it("preserves a specific explanation and combines distinct uses across domains", () => {
+    const ad = { category: "advertising", explanation: "Measures ad clicks." } as ObservedRequestRow;
+    const analytics = { category: "analytics" } as ObservedRequestRow;
+    expect(companyPurpose([ad])).toBe(ad.explanation);
+    const combined = companyPurpose([ad, ad, analytics]);
+    expect(combined.match(/show ads/g)).toHaveLength(1);
+    expect(combined).toContain("measure visits");
+  });
+
   it("counts attempts across hosts without labeling allowed requests as blocked", () => {
     const hosts = [
       { actionCounts: { blocked: 2, restricted: 1, allowed: 0, total: 3 } },

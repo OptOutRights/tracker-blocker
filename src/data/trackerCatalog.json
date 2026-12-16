@@ -496,7 +496,7 @@
     "entity": "LiveRamp",
     "category": "advertising",
     "defaultAction": "block",
-    "explanation": "This domain is commonly used for advertising identity resolution and audience matching.",
+    "explanation": "Advertisers use this domain to match the same person across sites and devices.",
     "breakageRisk": "medium"
   },
   {

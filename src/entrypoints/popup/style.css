@@ -324,6 +324,34 @@ button {
   background: #ffffff;
 }
 
+.tb-company {
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.tb-company > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tb-company > header span {
+  color: var(--tb-primary-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tb-company > p {
+  margin: 3px 0 5px;
+  color: #52525b;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
 .tb-request-row {
   position: relative;
   background: #ffffff;

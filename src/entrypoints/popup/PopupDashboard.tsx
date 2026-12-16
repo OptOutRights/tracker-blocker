@@ -124,7 +124,7 @@ export function PopupDashboard({
             {summary?.hostRowsTruncated && (
               <p class="mt-3 border-l-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-900">
                 Showing a limited host list. {summary.omittedRequestCount} requests
-                are omitted below; totals above are complete.
+                are omitted. Company counts only include the hosts shown.
               </p>
             )}
 
