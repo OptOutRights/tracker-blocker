@@ -103,6 +103,25 @@ per-document enforcement ledger use `browser.storage.session`; that ledger
 contains only Firefox's opaque document identifier and blocked-request count.
 Detailed request evidence stays only in bounded background memory.
 
+### Who follows me?
+
+Open Settings and choose **Start counting** to track distinct sites where
+third-party requests to known companies were blocked. Counting starts empty.
+Private windows and requests without a reliable privacy flag are excluded.
+Select **Refresh counts** to reload the current ranking.
+
+The optional dashboard stores a start time, random salt and up to 500 site
+fingerprints per company in local extension storage. Each fingerprint is a
+truncated SHA-256 digest of the salt, company and registrable site. These are
+pseudonymous: someone with access to the profile could test guesses about
+visited sites. The dashboard saves no URLs, page titles or per-visit times.
+It resets on the first read or eligible observation after seven days.
+**Erase counts** starts a fresh period. **Turn off and erase** removes the
+dashboard data. Neither action changes blocking rules.
+
+Privacy links open the Opt Out Rights Broker Directory or Rights Center only
+when selected. They do not include the visited site or company in the URL.
+
 ## EasyPrivacy
 
 Supported EasyPrivacy network blocks and exceptions are packaged locally and

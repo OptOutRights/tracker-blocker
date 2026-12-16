@@ -4,6 +4,7 @@ const brokers = new Set([
   "Adform", "Comscore", "Criteo", "Index Exchange", "LiveRamp", "Magnite",
   "Media.net", "NextRoll", "OpenX", "PubMatic", "Quantcast", "Sovrn",
   "Tapad", "The Trade Desk",
+  "Adobe", "Nexxen", "Outbrain", "Permutive", "Sharethrough", "Taboola", "Yieldmo",
 ]);
 
 const companies = new Map([
@@ -21,7 +22,7 @@ export function privacyRights(entity: string) {
     return {
       url: "https://optoutrights.org/broker-directory",
       destination: "Broker Directory",
-      instructions: `Search for “${entity}” to find opt-out or removal instructions.`,
+      instructions: `Search for “${entity === "Adobe" ? "Adobe (Marketing Cloud)" : entity}” to find opt-out or removal instructions.`,
     };
   }
   const name = companies.get(entity);

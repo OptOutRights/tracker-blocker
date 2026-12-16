@@ -1,6 +1,7 @@
 @import "@fontsource-variable/outfit/wght.css";
 @import "tailwindcss" source(none);
 @source "./App.tsx";
+@source "./ExposureDashboard.tsx";
 @source "./index.html";
 @source "./main.tsx";
 
