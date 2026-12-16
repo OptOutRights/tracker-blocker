@@ -583,7 +583,7 @@
     "id": "advertising-com",
     "matchType": "suffix",
     "domain": "advertising.com",
-    "entity": "Ad.com",
+    "entity": "Yahoo",
     "category": "advertising",
     "defaultAction": "block",
     "explanation": "This domain is commonly used for digital advertising and ad measurement.",

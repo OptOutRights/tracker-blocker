@@ -20,6 +20,62 @@ const companies = new Map([
 // These companies have a public first-party guide or portal. Never fetch
 // these pages in advance, as doing so would contact the observed company.
 const guides = new Map<string, [string, string, string]>([
+  ["Yahoo", [
+    "https://legal.yahoo.com/us/en/yahoo/privacy/dashboard/index.html",
+    "privacy guide", "Manage ad personalization in Yahoo’s US privacy dashboard.",
+  ]],
+  ["Contentsquare", [
+    "https://contentsquare.com/privacy-center/",
+    "privacy guide", "Find the data subject request process.",
+  ]],
+  ["hCaptcha", [
+    "https://www.hcaptcha.com/privacy",
+    "privacy policy", "Review hCaptcha’s privacy rights and contact options.",
+  ]],
+  ["Heap", [
+    "https://www.heap.io/data-subject-request",
+    "privacy guide", "Check how to request access or deletion for Heap data.",
+  ]],
+  ["Hotjar", [
+    "https://contentsquare.com/privacy-center/",
+    "privacy guide", "Use the Contentsquare privacy center for Hotjar inquiries.",
+  ]],
+  ["Infillion", [
+    "https://infillion.com/mediamath-user-policy/",
+    "privacy policy", "Review the MediaMath user policy and opt-out instructions.",
+  ]],
+  ["Integral Ad Science", [
+    "https://integralads.com/ias-privacy-data-management/policies/privacy-policy/",
+    "privacy policy", "Find privacy contacts and available opt-outs.",
+  ]],
+  ["LogRocket", [
+    "https://logrocket.com/privacy",
+    "privacy policy", "Check how to contact the site that recorded a session.",
+  ]],
+  ["Lucky Orange", [
+    "https://www.luckyorange.com/legal/privacy-policy",
+    "privacy policy", "Review privacy choices and contact information.",
+  ]],
+  ["Mixpanel", [
+    "https://mixpanel.com/legal/privacy-policy/",
+    "privacy policy", "Check whether to contact Mixpanel or the app using it.",
+  ]],
+  ["Oracle Moat", [
+    "https://www.oracle.com/legal/privacy/rights/",
+    "privacy guide", "Review Oracle’s request and opt-out options.",
+  ]],
+  ["Pendo", [
+    "https://www.pendo.io/legal/privacy-policy/",
+    "privacy policy", "Find instructions for personal data requests.",
+  ]],
+  ["Smaato", [
+    "https://verve.com/product-privacy-policies/",
+    "privacy policy", "Review Verve’s product policies for Smaato.",
+  ]],
+  ["Smartlook", [
+    "https://help.smartlook.com/docs/privacy-statement-full",
+    "privacy policy", "Review Cisco’s privacy request instructions.",
+  ]],
   ["Twilio Segment", [
     "https://www.twilio.com/en-us/help/privacy",
     "privacy form", "Check whether to contact Twilio or the service using Segment.",

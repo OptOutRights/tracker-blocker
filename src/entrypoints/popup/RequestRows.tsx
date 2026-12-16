@@ -9,21 +9,7 @@ import {
   type RequestRelationship,
 } from "../../shared/requestObservation";
 import type { RequestView } from "./PopupDashboard";
-import { privacyRights } from "./privacyRights";
-
-function PrivacyOptions({ company }: { company: string }) {
-  const rights = privacyRights(company);
-  if (!rights) return null;
-  return (
-    <details class="tb-rights">
-      <summary>Privacy options for {company}</summary>
-      <p>{rights.instructions}</p>
-      <a href={rights.url} target="_blank" rel="noopener noreferrer">
-        Open the {rights.destination} ↗
-      </a>
-    </details>
-  );
-}
+import { CompanyDetails } from "../../shared/CompanyDetails";
 
 export function groupCompanyRows(rows: readonly ObservedRequestRow[]) {
   const companies = new Map<string, ObservedRequestRow[]>();
@@ -140,7 +126,7 @@ export function RequestRows({
             <span>{companySummary(hosts)}</span>
           </header>
           <p>{companyPurpose(hosts)}</p>
-          <PrivacyOptions company={company} />
+          <CompanyDetails company={company} categories={hosts.map(host => host.category)} />
           {hosts.map(renderHost)}
         </section>
       ))}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { browser } from "wxt/browser";
 import type { Command, Report } from "../../storage/exposure";
-import { privacyRights } from "../popup/privacyRights";
+import { CompanyDetails } from "../../shared/CompanyDetails";
+import { TRACKER_CATALOG } from "../../shared/trackerCatalog";
 
 export function ExposureDashboard() {
   const [report, setReport] = useState<Report | null>(null);
@@ -78,7 +79,7 @@ export function ExposureDashboard() {
                 </div>
                 <ol>
                   {visible.slice(0, showAll ? visible.length : 5).map(({ company, count, capped }) => {
-                    const rights = privacyRights(company);
+                    const categories = TRACKER_CATALOG.filter(entry => entry.entity === company).map(entry => entry.category);
                     return (
                       <li key={company} class="flex gap-3 border-b border-zinc-100 py-3">
                         <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-base font-semibold text-blue-800">{company[0]}</span>
@@ -90,13 +91,7 @@ export function ExposureDashboard() {
                           <div class="my-1.5 h-1.5 rounded-full bg-zinc-100" aria-hidden="true">
                             <div class="h-full rounded-full bg-blue-600" style={{ width: count / rows[0].count * 100 + "%" }} />
                           </div>
-                          {rights && (
-                            <details class="wrap-anywhere text-zinc-700">
-                              <summary class="cursor-pointer text-blue-800">Privacy options<span class="sr-only"> for {company}</span></summary>
-                              <p class="my-2">{rights.instructions}</p>
-                              <a class="text-blue-800 underline underline-offset-2" href={rights.url} target="_blank" rel="noopener noreferrer">Open the {rights.destination} ↗</a>
-                            </details>
-                          )}
+                          <CompanyDetails company={company} categories={categories} catalogView />
                         </div>
                       </li>
                     );

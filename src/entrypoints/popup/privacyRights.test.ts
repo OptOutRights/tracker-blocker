@@ -14,7 +14,8 @@ it("only offers fixed destinations for reviewed catalog names", () => {
   }
   for (const { entity } of catalog) {
     const action = privacyRights(entity);
-    if (!action) continue;
+    expect(action, entity).not.toBeNull();
+    if (!action) throw new Error(entity);
     const url = new URL(action.url);
     expect(url.protocol).toBe("https:");
     expect(url.search + url.hash + url.username + url.password).toBe("");
