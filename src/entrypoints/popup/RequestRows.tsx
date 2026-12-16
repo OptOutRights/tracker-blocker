@@ -10,6 +10,34 @@ import {
 } from "../../shared/requestObservation";
 import type { RequestView } from "./PopupDashboard";
 
+export function groupCompanyRows(rows: readonly ObservedRequestRow[]) {
+  const companies = new Map<string, ObservedRequestRow[]>();
+  const unmatched: ObservedRequestRow[] = [];
+
+  for (const row of rows) {
+    if (!row.entity) {
+      unmatched.push(row);
+      continue;
+    }
+    const companyRows = companies.get(row.entity) ?? [];
+    companyRows.push(row);
+    companies.set(row.entity, companyRows);
+  }
+
+  return { companies, unmatched };
+}
+
+export function companySummary(hosts: readonly ObservedRequestRow[]) {
+  const actionCounts = { blocked: 0, restricted: 0, allowed: 0, total: 0 };
+  for (const host of hosts) {
+    actionCounts.blocked += host.actionCounts.blocked;
+    actionCounts.restricted += host.actionCounts.restricted;
+    actionCounts.allowed += host.actionCounts.allowed;
+    actionCounts.total += host.actionCounts.total;
+  }
+  return formatActionSummary({ actionCounts });
+}
+
 export function RequestRows({
   areSettingsControlsDisabled,
   expandedRowId,
@@ -55,21 +83,39 @@ export function RequestRows({
     );
   }
 
+  const { companies, unmatched } = groupCompanyRows(rows);
+  const renderHost = (row: ObservedRequestRow) => (
+    <RequestRow
+      areSettingsControlsDisabled={areSettingsControlsDisabled}
+      isExpanded={expandedRowId === row.id}
+      hostDetails={hostDetails?.rowId === row.id ? hostDetails : null}
+      hostDetailsStatus={hostDetailsStatus}
+      key={row.id}
+      row={row}
+      onSetDomainOverride={onSetDomainOverride}
+      onSetSiteAllow={onSetSiteAllow}
+      onToggle={() => onToggleRow(row.id)}
+    />
+  );
+
   return (
     <div class="tb-request-list mt-3 min-w-0">
-      {rows.map((row) => (
-        <RequestRow
-          areSettingsControlsDisabled={areSettingsControlsDisabled}
-          isExpanded={expandedRowId === row.id}
-          hostDetails={hostDetails?.rowId === row.id ? hostDetails : null}
-          hostDetailsStatus={hostDetailsStatus}
-          key={row.id}
-          row={row}
-          onSetDomainOverride={onSetDomainOverride}
-          onSetSiteAllow={onSetSiteAllow}
-          onToggle={() => onToggleRow(row.id)}
-        />
+      {Array.from(companies, ([company, hosts]) => (
+        <section key={company} aria-label={company} class="mb-3 min-w-0">
+          <h3 class="break-words text-sm font-semibold">{company}</h3>
+          <p class="text-xs font-medium">{companySummary(hosts)}</p>
+          <p class="mb-1 text-xs text-zinc-600">
+            {[...new Set(hosts.map((host) => formatCategory(host.category)))].join(" / ")}
+          </p>
+          {hosts.map(renderHost)}
+        </section>
       ))}
+      {unmatched.length > 0 && (
+        <section aria-label="Unidentified hosts">
+          <h3 class="text-sm font-semibold">Company unknown</h3>
+          {unmatched.map(renderHost)}
+        </section>
+      )}
     </div>
   );
 }
@@ -634,7 +680,7 @@ function formatVisibilityNote(
   }
 }
 
-export function formatActionSummary(row: ObservedRequestRow): string {
+export function formatActionSummary(row: Pick<ObservedRequestRow, "actionCounts">): string {
   return [
     row.actionCounts.blocked > 0
       ? `${row.actionCounts.blocked} blocked`

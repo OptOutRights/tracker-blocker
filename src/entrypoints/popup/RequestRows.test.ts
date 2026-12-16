@@ -6,6 +6,8 @@ import {
   formatCatalogBasis,
   formatCompactActionSummary,
   formatRuleSources,
+  groupCompanyRows,
+  companySummary,
 } from "./RequestRows";
 
 describe("formatCatalogBasis", () => {
@@ -50,5 +52,26 @@ describe("mixed request presentation", () => {
     expect(formatRuleSources(row)).toBe(
       "site allow: 2, user allow: 1, settings unavailable: 1, EasyPrivacy: 3, catalog: 1, default allow: 3",
     );
+  });
+});
+
+describe("groupCompanyRows", () => {
+  it("counts attempts across hosts without labeling allowed requests as blocked", () => {
+    const hosts = [
+      { actionCounts: { blocked: 2, restricted: 1, allowed: 0, total: 3 } },
+      { actionCounts: { blocked: 1, restricted: 0, allowed: 4, total: 5 } },
+    ] as ObservedRequestRow[];
+    expect(companySummary(hosts)).toBe("3 blocked · 1 restricted · 4 allowed");
+  });
+
+  it("groups multiple hosts under one company and keeps unmatched hosts separate", () => {
+    const first = { entity: "LiveRamp", displayName: "rlcdn.com" } as ObservedRequestRow;
+    const second = { entity: "LiveRamp", displayName: "liveramp.com" } as ObservedRequestRow;
+    const unmatched = { entity: null, displayName: "unknown.example" } as ObservedRequestRow;
+
+    const groups = groupCompanyRows([first, unmatched, second]);
+
+    expect([...groups.companies]).toEqual([["LiveRamp", [first, second]]]);
+    expect(groups.unmatched).toEqual([unmatched]);
   });
 });
