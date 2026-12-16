@@ -14,6 +14,17 @@ it("only offers fixed destinations for reviewed catalog names", () => {
   }
   for (const { entity } of catalog) {
     const action = privacyRights(entity);
-    if (action) expect(action.url).toMatch(/^https:\/\/optoutrights\.org\/(broker-directory|rights-center)$/);
+    if (!action) continue;
+    const url = new URL(action.url);
+    expect(url.protocol).toBe("https:");
+    expect(url.search + url.hash + url.username + url.password).toBe("");
+    if (url.hostname !== "optoutrights.org") {
+      expect(action.instructions).toContain(url.hostname);
+    }
   }
+});
+
+it("keeps browser opt-outs distinct from account deletion", () => {
+  expect(privacyRights("Fullstory")?.url).toBe("https://www.fullstory.com/optout/");
+  expect(privacyRights("Snap")?.url).toContain("https://help.snapchat.com/");
 });

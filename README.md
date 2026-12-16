@@ -119,8 +119,10 @@ It resets on the first read or eligible observation after seven days.
 **Erase counts** starts a fresh period. **Turn off and erase** removes the
 dashboard data. Neither action changes blocking rules.
 
-Privacy links open the Opt Out Rights Broker Directory or Rights Center only
-when selected. They do not include the visited site or company in the URL.
+Privacy options link to the Opt Out Rights Broker Directory, Rights Center
+or a company’s own privacy resources. External company links show the
+destination hostname before you follow them. Opening one contacts that site.
+Links use fixed addresses and omit the referring page and browsing activity.
 
 ## EasyPrivacy
 
