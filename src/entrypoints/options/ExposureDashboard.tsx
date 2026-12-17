@@ -63,7 +63,12 @@ export function ExposureDashboard() {
         )}
       </header>
       <div class="px-5 pb-5">
-        {error && <p role="alert">Counts may be incomplete. Refresh to try again.</p>}
+        {error && <p role="alert">Couldn’t access the counts. Please try again.</p>}
+        {report?.incomplete && !error && (
+          <p role="status" class="mb-3 text-amber-800">
+            Some activity couldn’t be saved. These counts may be lower than expected.
+          </p>
+        )}
         {!report && !error && <p role="status">Loading counts…</p>}
         {active && !error && (
           <>

@@ -5,6 +5,7 @@ const week = 7 * 86400000;
 const limit = 500;
 export type Command = "read" | "enable" | "erase" | "disable";
 export type Report = {
+  incomplete: boolean;
   started: number | null;
   rows: { company: string; count: number; capped: boolean }[];
 };
@@ -17,9 +18,9 @@ export function createExposureStore(
   let state: Exposure | undefined;
   let loaded = false;
   let tail = Promise.resolve();
-  let failed = false;
+  let incomplete = false;
   // Serialize updates with erasure so an older write cannot restore cleared data.
-  function queue<T>(task: () => Promise<T>) {
+  function queue<T>(task: () => Promise<T>, recording = false) {
     const result = tail.then(async () => {
       if (!loaded) {
         state = await load();
@@ -27,11 +28,14 @@ export function createExposureStore(
       }
       return task();
     });
-    tail = result.then(() => {}, () => { failed = true; });
+    tail = result.then(() => {}, () => {
+      if (recording) incomplete = true;
+    });
     return result;
   }
   async function replace(next?: Exposure) {
     await save(next);
+    if (next?.salt !== state?.salt || !next) incomplete = false;
     state = next;
   }
   function fresh(): Exposure {
@@ -46,9 +50,8 @@ export function createExposureStore(
         if (action === "disable") await replace();
         else if ((action === "erase" && state) || (action === "enable" && !state)) await replace(fresh());
         else await expire();
-        if (failed && action === "read") throw new Error("Incomplete counts");
-        failed = false;
         return {
+          incomplete: Boolean(state && incomplete),
           started: state?.started ?? null,
           rows: Object.entries(state?.sites ?? {}).map(([company, ids]) => ({
             company, count: ids.length, capped: ids.length >= limit,
@@ -71,7 +74,7 @@ export function createExposureStore(
         if (!ids.includes(id)) {
           await replace({ ...state, sites: { ...state.sites, [company]: [...ids, id] } });
         }
-      });
+      }, true);
     },
   };
 }

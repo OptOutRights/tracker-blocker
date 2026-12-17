@@ -10,6 +10,25 @@ const page = "https://www.example.org/private?name=test";
 const tracker = "https://doubleclick.net/test";
 afterEach(() => { vi.useRealTimers(); });
 
+it("recovers after a temporary read error without requiring erasure", async () => {
+  const load = vi.fn().mockRejectedValueOnce(new Error("storage unavailable"))
+    .mockResolvedValue({ started: Date.now(), salt: "test", sites: { Google: ["id"] } });
+  const store = createExposureStore(load, vi.fn());
+  await expect(store.command("read")).rejects.toThrow();
+  expect((await store.command("read")).rows[0].count).toBe(1);
+});
+
+it("keeps saved counts readable after a missed write and resets the warning on erase", async () => {
+  const save = vi.fn().mockResolvedValue(undefined);
+  const store = createExposureStore(async () => undefined, save);
+  await store.command("enable");
+  await store.record("Google", page, tracker, false);
+  save.mockRejectedValueOnce(new Error("write failed"));
+  await expect(store.record("Google", "https://different.net", tracker, false)).rejects.toThrow();
+  expect(await store.command("read")).toMatchObject({ incomplete: true, rows: [{ count: 1 }] });
+  expect(await store.command("erase")).toMatchObject({ incomplete: false, rows: [] });
+});
+
 it("starts off and excludes private, unknown privacy and same-site traffic", async () => {
   const db = fixture();
   const store = db.open();
