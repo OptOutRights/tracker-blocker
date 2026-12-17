@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import { createExposureStore, exposureKey, type Exposure } from "../storage/exposure";
 
 import {
   HEALTH_CHECK_RESPONSE,
@@ -38,6 +39,7 @@ import {
   createTabObservationState,
   enforceGlobalActiveRequestLimit,
   getActiveRequestDecision,
+  recordHeaderRemoval,
   recordObservedRequest,
   recordRequestCompleted,
   recordRequestFailed,
@@ -87,6 +89,10 @@ import { SettingsRuntime } from "../storage/settingsRuntime";
 
 export default defineBackground(() => {
   const startedAt = new Date().toISOString();
+  const exposure = createExposureStore(
+    async () => (await browser.storage.local.get(exposureKey))[exposureKey] as Exposure | undefined,
+    value => value ? browser.storage.local.set({ [exposureKey]: value }) : browser.storage.local.remove(exposureKey),
+  );
   const tabObservations = new Map<number, TabObservationState>();
   const actionBadgeUpdates = new ActionBadgeUpdateQueue();
   const enforcementLedger = new EnforcementLedger();
@@ -107,6 +113,12 @@ export default defineBackground(() => {
 
   const registerListeners = () => {
     browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message?.type === "trackerblocker.exposure" &&
+          _sender.url === browser.runtime.getURL("/options.html") &&
+          ["read", "enable", "erase", "disable"].includes(message.action)) {
+        void exposure.command(message.action).then(sendResponse, () => sendResponse(null));
+        return true;
+      }
       if (isHealthCheckMessage(message)) {
         void sendHealthResponse(
           startedAt,
@@ -408,6 +420,11 @@ export default defineBackground(() => {
             details.tabId,
             !staleTopLevelDocumentRequest,
           );
+          if (cancellation.cancel && decision.catalogMatch && !staleTopLevelDocumentRequest &&
+              state.generation === observationGeneration) {
+            void exposure.record(decision.catalogMatch.entry.entity, requestPageUrl, details.url,
+              "incognito" in details ? details.incognito : undefined);
+          }
           return { cancel: cancellation.cancel };
         }
 
@@ -464,6 +481,10 @@ export default defineBackground(() => {
               decision.headerRestriction,
             )
           : withPrivacySignals;
+
+        if (state && decision?.headerRestriction) {
+          recordHeaderRemoval(state, details.requestId, details.timeStamp, withPrivacySignals, requestHeaders);
+        }
 
         return { requestHeaders };
       },

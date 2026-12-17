@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "preact/hooks";
 import { browser } from "wxt/browser";
+import { ExposureDashboard } from "./ExposureDashboard";
 
 import {
   HEALTH_CHECK_MESSAGE,
@@ -401,6 +402,7 @@ export function App() {
           )}
         </div>
 
+        <ExposureDashboard />
         <Troubleshooting
           extensionVersion={extensionVersion}
           health={health}

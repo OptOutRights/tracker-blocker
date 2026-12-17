@@ -9,7 +9,7 @@ import type {
   RuntimeSitePauseStatus,
 } from "../../messaging/requestSummary";
 import type { SitePauseMode } from "../../storage/settings";
-import { RequestRows } from "./RequestRows";
+import { groupCompanyRows, RequestRows } from "./RequestRows";
 
 export type BackgroundStatus = "checking" | "ready" | "unavailable";
 export type SettingsStatus = "ready" | "unavailable";
@@ -124,7 +124,7 @@ export function PopupDashboard({
             {summary?.hostRowsTruncated && (
               <p class="mt-3 border-l-2 border-amber-500 bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-900">
                 Showing a limited host list. {summary.omittedRequestCount} requests
-                are omitted below; totals above are complete.
+                are omitted. Company counts only include the hosts shown.
               </p>
             )}
 
@@ -201,10 +201,32 @@ function ProtectionSummary({
     return null;
   }
 
+  const blockedRows = (summary?.rows ?? []).filter(
+    (row) => row.actionCounts.blocked > 0,
+  );
+  const { companies } = groupCompanyRows(blockedRows);
+
   return (
     <section class="tb-metric-panel mt-1" aria-label="Protection summary">
-      <p class="tb-metric-value">{presentation.value}</p>
-      <p class="tb-metric-label">{presentation.label}</p>
+      {companies.size > 0 && summary?.enforcement.status === "active" &&
+      summary.enforcement.blockedCount !== null ? (
+        <>
+          <p class="tb-metric-value">
+            {companies.size}{summary?.hostRowsTruncated ? "+" : ""}
+          </p>
+          <p class="tb-metric-label">
+            {companies.size === 1 && !summary?.hostRowsTruncated
+              ? "Known company with blocked requests"
+              : "Known companies with blocked requests"}
+          </p>
+          <p class="text-xs">{presentation.value} {presentation.label.toLowerCase()}</p>
+        </>
+      ) : (
+        <>
+          <p class="tb-metric-value">{presentation.value}</p>
+          <p class="tb-metric-label">{presentation.label}</p>
+        </>
+      )}
     </section>
   );
 }

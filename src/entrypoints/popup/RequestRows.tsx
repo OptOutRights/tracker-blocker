@@ -9,6 +9,54 @@ import {
   type RequestRelationship,
 } from "../../shared/requestObservation";
 import type { RequestView } from "./PopupDashboard";
+import { CompanyDetails } from "../../shared/CompanyDetails";
+import { explainDecision } from "./protection";
+
+export function groupCompanyRows(rows: readonly ObservedRequestRow[]) {
+  const companies = new Map<string, ObservedRequestRow[]>();
+  const unmatched: ObservedRequestRow[] = [];
+
+  for (const row of rows) {
+    if (!row.entity) {
+      unmatched.push(row);
+      continue;
+    }
+    const companyRows = companies.get(row.entity) ?? [];
+    companyRows.push(row);
+    companies.set(row.entity, companyRows);
+  }
+
+  return { companies, unmatched };
+}
+
+export function companySummary(hosts: readonly ObservedRequestRow[]) {
+  const actionCounts = { blocked: 0, restricted: 0, allowed: 0, total: 0 };
+  for (const host of hosts) {
+    actionCounts.blocked += host.actionCounts.blocked;
+    actionCounts.restricted += host.actionCounts.restricted;
+    actionCounts.allowed += host.actionCounts.allowed;
+    actionCounts.total += host.actionCounts.total;
+  }
+  return formatActionSummary({ actionCounts });
+}
+
+const purposes = {
+  advertising: "show ads or measure how people interact with them",
+  analytics: "measure visits and activity on a site",
+  "session-replay": "record how people interact with a page",
+  social: "provide social features such as sharing",
+  observability: "report errors and measure performance",
+  payment: "process payments",
+  security: "detect abuse or verify visitors",
+  cdn: "deliver files such as images and scripts",
+  unknown: "provide services the catalog hasn’t identified",
+};
+
+export function companyPurpose(hosts: readonly ObservedRequestRow[]) {
+  if (hosts.length === 1) return hosts[0].explanation;
+  const uses = [...new Set(hosts.map(host => purposes[host.category]))];
+  return `These domains may ${uses.join(" and ")}.`;
+}
 
 export function RequestRows({
   areSettingsControlsDisabled,
@@ -55,21 +103,40 @@ export function RequestRows({
     );
   }
 
+  const { companies, unmatched } = groupCompanyRows(rows);
+  const renderHost = (row: ObservedRequestRow) => (
+    <RequestRow
+      areSettingsControlsDisabled={areSettingsControlsDisabled}
+      isExpanded={expandedRowId === row.id}
+      hostDetails={hostDetails?.rowId === row.id ? hostDetails : null}
+      hostDetailsStatus={hostDetailsStatus}
+      key={row.id}
+      row={row}
+      onSetDomainOverride={onSetDomainOverride}
+      onSetSiteAllow={onSetSiteAllow}
+      onToggle={() => onToggleRow(row.id)}
+    />
+  );
+
   return (
     <div class="tb-request-list mt-3 min-w-0">
-      {rows.map((row) => (
-        <RequestRow
-          areSettingsControlsDisabled={areSettingsControlsDisabled}
-          isExpanded={expandedRowId === row.id}
-          hostDetails={hostDetails?.rowId === row.id ? hostDetails : null}
-          hostDetailsStatus={hostDetailsStatus}
-          key={row.id}
-          row={row}
-          onSetDomainOverride={onSetDomainOverride}
-          onSetSiteAllow={onSetSiteAllow}
-          onToggle={() => onToggleRow(row.id)}
-        />
+      {Array.from(companies, ([company, hosts]) => (
+        <section key={company} aria-label={company} class="tb-company">
+          <header>
+            <h3>{company}</h3>
+            <span>{companySummary(hosts)}</span>
+          </header>
+          <p>{companyPurpose(hosts)}</p>
+          <CompanyDetails company={company} categories={hosts.map(host => host.category)} />
+          {hosts.map(renderHost)}
+        </section>
       ))}
+      {unmatched.length > 0 && (
+        <section aria-label="Unidentified hosts">
+          <h3 class="mt-3 text-sm font-semibold">Other hosts</h3>
+          {unmatched.map(renderHost)}
+        </section>
+      )}
     </div>
   );
 }
@@ -168,6 +235,7 @@ function RequestRow({
 
       {isExpanded && (
         <div class="tb-request-row-details border-t border-zinc-200/80 text-xs text-zinc-600">
+          <DecisionSummary details={hostDetails} status={hostDetailsStatus} row={row} />
           {hasRuleControls && (
             <section
               aria-label="Rules"
@@ -321,6 +389,32 @@ function RequestRow({
         </div>
       )}
     </article>
+  );
+}
+
+function DecisionSummary({ details, status, row }: {
+  details: HostRequestDetails | null;
+  status: "idle" | "loading" | "ready" | "unavailable";
+  row: ObservedRequestRow;
+}) {
+  if (!row.requestSampleCount) return null;
+  if (!details) {
+    return <p class="mb-3">{status === "unavailable"
+      ? "Request details are unavailable. Reload the page to see new decisions."
+      : "Loading decisions…"}</p>;
+  }
+  const labels = { block: "Blocked", restrict: "Restricted", allow: "Allowed" };
+  const decisions = new Map(details.samples.map(sample => [explainDecision(sample), sample.action]));
+  return (
+    <section class="mb-3 rounded-lg bg-blue-50 p-3 text-[13px] leading-snug text-zinc-700" aria-label="Protection decisions">
+      <h3 class="font-semibold text-zinc-900">What happened and why</h3>
+      {Array.from(decisions, ([reason, action]) => (
+        <p key={reason} class="mt-2">
+          <strong class="font-semibold">{labels[action]}.</strong> {reason}
+        </p>
+      ))}
+      {details.truncated && <p class="mt-2 text-xs">Only some requests are shown.</p>}
+    </section>
   );
 }
 
@@ -634,7 +728,7 @@ function formatVisibilityNote(
   }
 }
 
-export function formatActionSummary(row: ObservedRequestRow): string {
+export function formatActionSummary(row: Pick<ObservedRequestRow, "actionCounts">): string {
   return [
     row.actionCounts.blocked > 0
       ? `${row.actionCounts.blocked} blocked`

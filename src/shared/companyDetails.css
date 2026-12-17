@@ -1,0 +1,24 @@
+.tb-company-info {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #52525b;
+  overflow-wrap: anywhere;
+}
+.tb-company-info > p { font-weight: 500; color: #3f3f46; }
+.tb-company-info details { display: inline-block; margin-right: 12px; vertical-align: top; }
+.tb-company-info details[open] {
+  display: block;
+  margin: 5px 0;
+  background: #edf2ff;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+.tb-company-info summary, .tb-company-info a {
+  cursor: pointer;
+  color: #1644b8;
+  font-weight: 500;
+  padding-block: 5px;
+}
+.tb-company-info details p { margin-bottom: 6px; }
+.tb-company-info a { display: inline-block; text-decoration: underline; text-underline-offset: 3px; }
+.tb-company-info :focus-visible { outline: 2px solid #2864fc; outline-offset: 1px; }
