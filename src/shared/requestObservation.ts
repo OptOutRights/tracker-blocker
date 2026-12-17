@@ -193,6 +193,7 @@ export interface ActiveRequestAttempt {
 }
 
 export interface RequestAttemptExplanation {
+  removedHeaders?: { cookie: boolean; referer: boolean };
   id: string;
   attemptIndex: number;
   action: RequestAction;
@@ -861,6 +862,22 @@ function formatSampleSignature(sample: RequestAttemptExplanation): string {
     sample.matchedFilter?.key ?? "",
     sample.matchedException?.key ?? "",
   ].join("|");
+}
+
+export function recordHeaderRemoval(
+  state: TabObservationState,
+  requestId: string,
+  timestamp: number,
+  before: readonly { name: string }[],
+  after: readonly { name: string }[],
+) {
+  const removed = (name: string) =>
+    before.some(header => header.name.toLowerCase() === name) &&
+    !after.some(header => header.name.toLowerCase() === name);
+  updateAttemptSample(state, requestId, timestamp, sample => ({
+    ...sample,
+    removedHeaders: { cookie: removed("cookie"), referer: removed("referer") },
+  }));
 }
 
 function updateAttemptSample(

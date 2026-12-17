@@ -620,6 +620,16 @@ async function runDegradedCoverage(current) {
     ({ host }) => host === "functional.sentry.io",
   );
   assert.equal(sentry?.actionCounts.restricted, 1);
+  const restricted = await sendMessage(current, {
+    type: GET_HOST_DETAILS,
+    tabId: current.fixtureBrowserTabId,
+    generation: summary.generation,
+    rowId: sentry.id,
+  });
+  assert.deepEqual(restricted.details.samples[0].removedHeaders, {
+    cookie: false,
+    referer: true,
+  });
   assert.deepEqual(summary.enforcement, {
     status: "unavailable",
     blockedCount: null,

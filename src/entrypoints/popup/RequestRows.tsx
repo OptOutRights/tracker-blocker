@@ -10,6 +10,7 @@ import {
 } from "../../shared/requestObservation";
 import type { RequestView } from "./PopupDashboard";
 import { CompanyDetails } from "../../shared/CompanyDetails";
+import { explainDecision } from "./protection";
 
 export function groupCompanyRows(rows: readonly ObservedRequestRow[]) {
   const companies = new Map<string, ObservedRequestRow[]>();
@@ -234,6 +235,7 @@ function RequestRow({
 
       {isExpanded && (
         <div class="tb-request-row-details border-t border-zinc-200/80 text-xs text-zinc-600">
+          <DecisionSummary details={hostDetails} status={hostDetailsStatus} row={row} />
           {hasRuleControls && (
             <section
               aria-label="Rules"
@@ -387,6 +389,32 @@ function RequestRow({
         </div>
       )}
     </article>
+  );
+}
+
+function DecisionSummary({ details, status, row }: {
+  details: HostRequestDetails | null;
+  status: "idle" | "loading" | "ready" | "unavailable";
+  row: ObservedRequestRow;
+}) {
+  if (!row.requestSampleCount) return null;
+  if (!details) {
+    return <p class="mb-3">{status === "unavailable"
+      ? "Request details are unavailable. Reload the page to see new decisions."
+      : "Loading decisions…"}</p>;
+  }
+  const labels = { block: "Blocked", restrict: "Restricted", allow: "Allowed" };
+  const decisions = new Map(details.samples.map(sample => [explainDecision(sample), sample.action]));
+  return (
+    <section class="mb-3 rounded-lg bg-blue-50 p-3 text-[13px] leading-snug text-zinc-700" aria-label="Protection decisions">
+      <h3 class="font-semibold text-zinc-900">What happened and why</h3>
+      {Array.from(decisions, ([reason, action]) => (
+        <p key={reason} class="mt-2">
+          <strong class="font-semibold">{labels[action]}.</strong> {reason}
+        </p>
+      ))}
+      {details.truncated && <p class="mt-2 text-xs">Only some requests are shown.</p>}
+    </section>
   );
 }
 

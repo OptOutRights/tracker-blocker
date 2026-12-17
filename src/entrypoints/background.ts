@@ -39,6 +39,7 @@ import {
   createTabObservationState,
   enforceGlobalActiveRequestLimit,
   getActiveRequestDecision,
+  recordHeaderRemoval,
   recordObservedRequest,
   recordRequestCompleted,
   recordRequestFailed,
@@ -480,6 +481,10 @@ export default defineBackground(() => {
               decision.headerRestriction,
             )
           : withPrivacySignals;
+
+        if (state && decision?.headerRestriction) {
+          recordHeaderRemoval(state, details.requestId, details.timeStamp, withPrivacySignals, requestHeaders);
+        }
 
         return { requestHeaders };
       },
